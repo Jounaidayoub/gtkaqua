@@ -2,6 +2,7 @@
 #include <cairo.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "app_state.h"
 #include "config.h"
@@ -79,6 +80,39 @@ static void debug_draw_cb(GtkDrawingArea *area, cairo_t *cr,
         cairo_line_to(cr, e->pos.x + e->acc.x * 42.0, e->pos.y + e->acc.y * 42.0);
         cairo_stroke(cr);
     }
+}
+
+
+static void on_aquarium_clicked(GtkGestureClick *gesture, int n_press, double x, double y, gpointer user_data) {
+    (void) gesture;
+    if (n_press != 1) return;
+
+    AppState *app = (AppState *) user_data;
+    if (app == 0 || app->interaction_mode == INTERACTION_NONE) return;
+
+    if (app->interaction_mode == INTERACTION_KILL) {
+        int index = world_find_entity_at(&app->world, x, y);
+        if (index >= 0) {
+            SpeciesKind species = app->world.entities[index].species;
+            world_despawn(&app->world, index);
+            if (species >= 0 && species < species_count() && app->world.target_counts[species] > 0) {
+                app->world.target_counts[species]--;
+            }
+            sidebar_refresh(app);
+        }
+    } else if (app->interaction_mode == INTERACTION_GENERATE) {
+        int count = species_count();
+        if (count > 0) {
+            SpeciesKind species = (SpeciesKind) (rand() % count);
+            Vec2 pos = {x, y};
+            if (world_spawn_random(&app->world, species, pos) >= 0) {
+                app->world.target_counts[species]++;
+                sidebar_refresh(app);
+            }
+        }
+    }
+
+    app->interaction_mode = INTERACTION_NONE;
 }
 
 /* ------------------------------------------------------------------ keys */
@@ -160,6 +194,7 @@ static void on_activate(GtkApplication *gtk_app, gpointer user_data) {
 
     AppState *app = g_new0(AppState, 1);
     app->fullscreen = START_FULLSCREEN != 0;
+    app->interaction_mode = INTERACTION_NONE;
 
     species_load_defaults();
     if (!species_load_toml("config/aquarium.toml")) {
@@ -213,7 +248,11 @@ static void on_activate(GtkApplication *gtk_app, gpointer user_data) {
     gtk_widget_set_hexpand(app->container, TRUE);
     gtk_widget_set_vexpand(app->container, TRUE);
     gtk_overlay_add_overlay(GTK_OVERLAY(app->overlay), app->container);
-    gtk_widget_set_can_target(app->container, FALSE);
+    gtk_widget_set_can_target(app->container, TRUE);
+
+    GtkEventController *aquarium_click = GTK_EVENT_CONTROLLER(gtk_gesture_click_new());
+    g_signal_connect(aquarium_click, "pressed", G_CALLBACK(on_aquarium_clicked), app);
+    gtk_widget_add_controller(app->container, aquarium_click);
 
     /* Debug overlay */
     app->debug_overlay = gtk_drawing_area_new();

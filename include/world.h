@@ -65,6 +65,8 @@ typedef struct World {
 void world_init(World *w, GtkWidget *container, double width, double height);
 void world_tick(World *w);
 int  world_spawn(World *w, SpeciesKind kind, Vec2 pos, Vec2 vel);
+int  world_spawn_random(World *w, SpeciesKind kind, Vec2 pos);
+int  world_find_entity_at(World *w, double x, double y);
 void world_despawn(World *w, int index);
 void world_populate(World *w);
 

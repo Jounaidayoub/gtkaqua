@@ -296,21 +296,26 @@ void entity_apply_visuals(struct World *w, int index) {
         double scale_y = (angle_mod > 90.0 && angle_mod < 270.0) ? -1.0 : 1.0;
 
         if (e->state == ENTITY_DYING) {
-            double pulse = fmod(e->death_timer * 24.0, 2.0) < 1.0 ? 1.0 : 0.0;
-            double scale = 1.15 + (0.35 * pulse);
-            double opacity = 0.35 + (0.55 * pulse);
+            double pulse = fmod(e->death_timer * 18.0, 2.0) < 1.0 ? 1.0 : 0.0;
+            double opacity = 0.45 + (0.35 * pulse);
+            double fall_progress = 1.0 - (e->death_timer / DEATH_FLASH_DURATION);
+            if (fall_progress < 0.0) fall_progress = 0.0;
+            if (fall_progress > 1.0) fall_progress = 1.0;
+
+            e->pos.y += DEATH_FALL_SPEED * w->dt;
+            e->angle += 120.0 * w->dt;
+
             snprintf(
                 css,
                 sizeof(css),
-                ".%s { transform: rotate(%.1fdeg) scaleY(%.1f) scale(%.2f); opacity: %.2f; }",
+                ".%s { transform: rotate(%.1fdeg) scaleY(%.1f); opacity: %.2f; }",
                 e->css_class,
-                e->angle,
+                e->angle + 90.0 * fall_progress,
                 scale_y,
-                scale,
                 opacity
             );
             e->death_timer -= w->dt;
-            if (e->death_timer <= 0.0) {
+            if (e->death_timer <= 0.0 || draw_y >= w->height - draw_h) {
                 e->death_timer = 0.0;
                 e->state = ENTITY_INACTIVE;
                 gtk_widget_set_visible(e->widget, FALSE);

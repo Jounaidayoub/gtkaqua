@@ -7,6 +7,12 @@
 #include "config.h"
 #include "world.h"
 
+typedef enum {
+    INTERACTION_NONE,
+    INTERACTION_KILL,
+    INTERACTION_GENERATE
+} InteractionMode;
+
 typedef struct {
     GtkWidget       *window;
     GtkWidget       *root_box;
@@ -20,6 +26,7 @@ typedef struct {
     GtkWidget       *debug_overlay;
     bool             fullscreen;
     bool             debug_mode;
+    InteractionMode  interaction_mode;
     World            world;
     GtkWidget       *dash_labels[MAX_SPECIES];
 } AppState;
