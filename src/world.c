@@ -131,6 +131,27 @@ int world_spawn(World *w, SpeciesKind kind, Vec2 pos, Vec2 vel) {
     return index;
 }
 
+
+int world_spawn_random(World *w, SpeciesKind kind, Vec2 pos) {
+    const SpeciesConfig *cfg = species_get(kind);
+    if (cfg == 0) return -1;
+    return world_spawn(w, kind, pos, random_velocity_for(cfg));
+}
+
+int world_find_entity_at(World *w, double x, double y) {
+    for (int i = w->entity_count - 1; i >= 0; i--) {
+        Entity *e = &w->entities[i];
+        if (e->state != ENTITY_ALIVE) continue;
+
+        double bx = 0.0, by = 0.0, bw = 0.0, bh = 0.0;
+        if (!entity_bounds_rect(w, e, &bx, &by, &bw, &bh)) continue;
+        if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 void world_despawn(World *w, int index) {
     if (index < 0 || index >= w->entity_count) return;
 

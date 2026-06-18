@@ -192,6 +192,14 @@ static void on_load_config(AppState *app) {
     g_object_unref(dialog);
 }
 
+static void on_kill_mode(AppState *app) {
+    app->interaction_mode = INTERACTION_KILL;
+}
+
+static void on_generate_mode(AppState *app) {
+    app->interaction_mode = INTERACTION_GENERATE;
+}
+
 GtkWidget *sidebar_make_label(const char *text, bool bold) {
     GtkWidget *lbl = gtk_label_new(text);
     gtk_label_set_xalign(GTK_LABEL(lbl), 0.0f);
@@ -256,6 +264,22 @@ static GtkWidget *sidebar_build_vbox(AppState *app) {
     gtk_box_append(GTK_BOX(cfg_buttons), save_btn);
 
     gtk_box_append(GTK_BOX(vbox), cfg_buttons);
+
+    /* Screen interaction tools */
+    gtk_box_append(GTK_BOX(vbox), sidebar_make_label("Screen Tools", true));
+    GtkWidget *tool_buttons = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+
+    GtkWidget *kill_btn = gtk_button_new_with_label("Kill");
+    gtk_widget_set_tooltip_text(kill_btn, "Arm kill mode, then click a fish to make it fall off screen.");
+    g_signal_connect_swapped(kill_btn, "clicked", G_CALLBACK(on_kill_mode), app);
+    gtk_box_append(GTK_BOX(tool_buttons), kill_btn);
+
+    GtkWidget *generate_btn = gtk_button_new_with_label("Generate");
+    gtk_widget_set_tooltip_text(generate_btn, "Arm generate mode, then click the aquarium to spawn a fish there.");
+    g_signal_connect_swapped(generate_btn, "clicked", G_CALLBACK(on_generate_mode), app);
+    gtk_box_append(GTK_BOX(tool_buttons), generate_btn);
+
+    gtk_box_append(GTK_BOX(vbox), tool_buttons);
 
     gtk_box_append(GTK_BOX(vbox), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
 
